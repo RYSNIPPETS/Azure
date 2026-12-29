@@ -25,10 +25,9 @@ prerequisites, and required Azure permissions.
 ### Repository organization
 
 Scripts are grouped by Azure service or administrative purpose. The repository root
-is reserved for documentation and repository-wide configuration. Shared Bash helpers
-are stored in [`Shared/`](Shared/), validation scripts are stored in
-[`Tests/`](Tests/), and the original learning example is preserved in
-[`Legacy/`](Legacy/).
+is reserved for documentation and repository-wide configuration. The service
+scripts use [shared Bash helpers](Shared/azure.sh). The [smoke check](Tests/smoke.sh)
+validates the scripts offline.
 
 ## Requirements and compatibility
 
@@ -65,8 +64,8 @@ script's help path. ShellCheck also runs when it is installed.
 Clone the repository:
 
 ```bash
-git clone https://github.com/ryroeu/Azure.git
-cd azure
+git clone https://github.com/RYSNIPPETS/Azure.git
+cd Azure
 ```
 
 Sign in, select a subscription, and confirm the active Azure context:
