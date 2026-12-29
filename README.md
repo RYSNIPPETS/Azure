@@ -4,9 +4,8 @@ A collection of standalone Bash scripts for Microsoft Azure administration,
 resource inventory, security review, cost visibility, monitoring, and routine
 infrastructure operations.
 
-The repository currently contains 23 supported scripts. It is a script library
-rather than a single application, so each script has its own purpose, parameters,
-prerequisites, and required Azure permissions.
+Each of the 23 supported scripts includes its own helper functions. Copy any
+one script, check its prerequisites and run it from any directory.
 
 ## Script categories
 
@@ -24,10 +23,8 @@ prerequisites, and required Azure permissions.
 
 ### Repository organization
 
-Scripts are grouped by Azure service or administrative purpose. The repository root
-is reserved for documentation and repository-wide configuration. The service
-scripts use [shared Bash helpers](Shared/azure.sh). The [smoke check](Tests/smoke.sh)
-validates the scripts offline.
+Scripts are grouped by Azure service or administrative purpose. The
+[smoke check](Tests/smoke.sh) is only needed for repository validation.
 
 ## Requirements and compatibility
 
@@ -56,12 +53,14 @@ Run the repository checks from its root:
 make check
 ```
 
-The validation checks Bash syntax, executable permissions, and every supported
-script's help path. ShellCheck also runs when it is installed.
+The check validates syntax and executable permissions, flags scripts that
+source other files and runs each script's help in an isolated directory.
+ShellCheck also runs when installed.
 
 ## Getting started
 
-Clone the repository:
+For a single script, save it locally and run `bash inventory.sh --help` with
+the filename you downloaded. To use the full collection, clone the repository.
 
 ```bash
 git clone https://github.com/RYSNIPPETS/Azure.git
