@@ -1,9 +1,50 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../Shared/azure.sh
-source "$SCRIPT_DIR/../Shared/azure.sh"
+export AZURE_CORE_ONLY_SHOW_ERRORS=true
+export AZURE_CORE_NO_COLOR=true
+
+die() {
+  printf 'ERROR: %s\n' "$*" >&2
+  exit 1
+}
+
+require_command() {
+  command -v "$1" >/dev/null 2>&1 || die "Required command not found: $1"
+}
+
+require_az() {
+  local version
+  require_command az
+  version="$(az version --query '"azure-cli"' --output tsv 2>/dev/null)" \
+    || die "Azure CLI version check failed."
+  case "$version" in
+    2.*) ;;
+    *) die "Azure CLI 2.x is required (found: ${version:-unknown})" ;;
+  esac
+  az account show --output none \
+    || die "Azure identity check failed. Run 'az login' and select a subscription."
+}
+
+require_jq() {
+  require_command jq
+}
+
+active_subscription_id() {
+  az account show --query id --output tsv
+}
+
+resource_manager_endpoint() {
+  az cloud show --query endpoints.resourceManager --output tsv
+}
+
+utc_date() {
+  date -u '+%Y-%m-%d'
+}
+
+utc_first_day_of_month() {
+  date -u '+%Y-%m-01'
+}
 
 usage() {
   cat <<'EOF'

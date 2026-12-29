@@ -1,9 +1,44 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../Shared/azure.sh
-source "$SCRIPT_DIR/../Shared/azure.sh"
+export AZURE_CORE_ONLY_SHOW_ERRORS=true
+export AZURE_CORE_NO_COLOR=true
+
+die() {
+  printf 'ERROR: %s\n' "$*" >&2
+  exit 1
+}
+
+require_command() {
+  command -v "$1" >/dev/null 2>&1 || die "Required command not found: $1"
+}
+
+require_az() {
+  local version
+  require_command az
+  version="$(az version --query '"azure-cli"' --output tsv 2>/dev/null)" \
+    || die "Azure CLI version check failed."
+  case "$version" in
+    2.*) ;;
+    *) die "Azure CLI 2.x is required (found: ${version:-unknown})" ;;
+  esac
+  az account show --output none \
+    || die "Azure identity check failed. Run 'az login' and select a subscription."
+}
+
+validate_output() {
+  case "$1" in
+    table | json | tsv) ;;
+    *) die "Unsupported output format '$1' (expected table, json, or tsv)" ;;
+  esac
+}
+
+validate_positive_integer() {
+  case "$2" in
+    '' | *[!0-9]*) die "$1 must be a positive integer" ;;
+  esac
+  (( 10#$2 > 0 )) || die "$1 must be greater than zero"
+}
 
 usage() {
   cat <<'EOF'

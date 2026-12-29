@@ -2,35 +2,37 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+scratch="$(mktemp -d "${TMPDIR:-/tmp}/azure-snippet.XXXXXXXX")"
+trap 'rm -f -- "$scratch/snippet.sh"; rmdir -- "$scratch"' EXIT
 failures=0
+scripts=()
 
 while IFS= read -r script; do
+  scripts+=("$script")
   if ! bash -n "$script"; then
     failures=$((failures + 1))
+    continue
   fi
-done < <(find "$ROOT_DIR" -type f -name '*.sh' -not -path '*/.git/*' | sort)
+  [[ "$script" != "$ROOT_DIR"/Tests/* ]] || continue
 
-while IFS= read -r script; do
   if [[ ! -x "$script" ]]; then
     printf 'Not executable: %s\n' "${script#"$ROOT_DIR"/}" >&2
     failures=$((failures + 1))
   fi
-  if ! "$script" --help >/dev/null; then
-    printf 'Help check failed: %s\n' "${script#"$ROOT_DIR"/}" >&2
+  if grep -Eq '^[[:space:]]*(source|\.)[[:space:]]' "$script"; then
+    printf 'Snippet loads another file: %s\n' "${script#"$ROOT_DIR"/}" >&2
     failures=$((failures + 1))
   fi
-done < <(find "$ROOT_DIR" -mindepth 2 -type f -name '*.sh' \
-  -not -path '*/Legacy/*' -not -path '*/Shared/*' -not -path '*/Tests/*' | sort)
+  # The only file available next to the script is the downloaded snippet itself.
+  cp "$script" "$scratch/snippet.sh"
+  if ! (cd "$scratch" && bash ./snippet.sh --help >/dev/null); then
+    printf 'Isolated help check failed: %s\n' "${script#"$ROOT_DIR"/}" >&2
+    failures=$((failures + 1))
+  fi
+done < <(find "$ROOT_DIR" -type f -name '*.sh' -not -path '*/.git/*' | sort)
 
 if command -v shellcheck >/dev/null 2>&1; then
-  scripts=()
-  while IFS= read -r script; do
-    scripts+=("$script")
-  done < <(find "$ROOT_DIR" -type f -name '*.sh' \
-    -not -path '*/.git/*' -not -path '*/Legacy/*' | sort)
-  if (( ${#scripts[@]} > 0 )); then
-    shellcheck "${scripts[@]}" || failures=$((failures + 1))
-  fi
+  shellcheck "${scripts[@]}" || failures=$((failures + 1))
 else
   printf 'ShellCheck not installed; skipping lint.\n' >&2
 fi
